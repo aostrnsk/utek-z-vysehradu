@@ -151,8 +151,8 @@ canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;hei
 .cfbar{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.cf{flex:1;min-width:120px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;background:rgba(255,255,255,.05)}.cf.ok{border-color:#4cd08a;background:rgba(76,208,138,.15)}
 .langbtn{border:1px solid var(--line);background:var(--card);color:var(--fg,#e8edf7);border-radius:10px;height:36px;padding:0 10px;font-size:14px;font-weight:700;white-space:nowrap}
 .vimgbox{margin-top:12px}.vimg{cursor:zoom-in;background:#fff;padding:8px;box-sizing:border-box;max-height:70vh;object-fit:contain}
-.vc-env{margin:12px 0;text-align:center;border:2px dashed #f6c76b;border-radius:18px;padding:18px 10px;background:rgba(246,199,107,.08);animation:vpulse 1.6s ease-in-out infinite}
-.vc-env .em{font-size:54px}.vc-env .vh{font-weight:800;letter-spacing:3px;color:#f6c76b}
+.vc-env{margin:8px 0;text-align:center;border:2px dashed #f6c76b;border-radius:18px;padding:12px 10px;background:rgba(246,199,107,.08);animation:vpulse 1.6s ease-in-out infinite}
+.vc-env .em{font-size:42px;line-height:1.1}.vc-env .vh{font-weight:800;letter-spacing:2px;color:#f6c76b;font-size:15px}
 @keyframes vpulse{50%{box-shadow:0 0 22px rgba(246,199,107,.45)}}
 .vitem{margin-bottom:22px}.vitem .voucher{animation:none}
 .vlock{display:flex;gap:12px;align-items:center;border:1px dashed var(--line);border-radius:16px;padding:14px;margin-bottom:16px;opacity:.75}.vlock .em{font-size:30px}
@@ -391,10 +391,12 @@ body.sheet-open .dock{opacity:0;pointer-events:none}
 body.sheet-open .sheetdim{opacity:1}
 .sheet{position:fixed;left:50%;bottom:var(--vv-inset, 0px);width:min(470px,100%);z-index:30;padding:0 12px max(8px, var(--sab-remain, 0px));box-sizing:border-box;transform:translate(-50%,110%);transition:transform var(--sheet-t,.25s) cubic-bezier(.22,.8,.25,1);pointer-events:none;isolation:isolate}
 .sheet.open{transform:translate(-50%,0);pointer-events:auto;max-height:min(48dvh, calc(var(--vvh, 100dvh) - 150px))}
+.sheet.open.full{max-height:min(82dvh, calc(var(--vvh, 100dvh) - 56px))}
 .sheet.snap,.sheet.snap.open{transition:none}
 .sheet #panel{margin:0 0 0;width:100%;background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border-top:0;box-shadow:0 -12px 36px rgba(40,70,100,.14);padding:8px 12px 10px;box-sizing:border-box}
-.sheet.full #panel{height:auto;max-height:min(62dvh, calc(var(--vvh, 100dvh) - 140px));overflow:auto}
+.sheet.full #panel{height:auto;max-height:min(76dvh, calc(var(--vvh, 100dvh) - 72px));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet #panel.stepform{max-height:min(40dvh, calc(var(--vvh, 100dvh) - 160px));overflow:hidden}
+.sheet.full #panel.stepform{max-height:min(72dvh, calc(var(--vvh, 100dvh) - 80px));overflow:hidden}
 
 /* v32: compact status rail (visible above the open sheet), peek handle, custom scrollbar, callouts */
 .status{display:none;flex:none;margin:0 0 6px;z-index:32}
@@ -521,3 +523,15 @@ body.sheet-open .status.on{margin:2px 2px 8px}
 body.sheet-open .stchip .stdeg{font-size:13px;font-weight:800;color:var(--ink)}
 body.sheet-open .stchip.hot .stdeg{color:#c44b3c}
 body.sheet-open .stchip .stbar{height:8px}
+
+
+/* voucher sheet scroll — keep confirm reachable */
+.sheet.full .panel.stepform .panelbody{
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+.sheet.full #panel{
+  touch-action:pan-y;
+}

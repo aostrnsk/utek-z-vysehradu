@@ -1897,11 +1897,12 @@ function renderPanel(v) {
   else if (v.phase === "roundEnd") h = roundEndHTML(v, me, op);
   else if (v.phase === "over") h = overHTML(v, me, op);
   const r0 = v.phase === "resolve" ? v.res : null, actor = r0 && !(v.gate && v.gate.v) && !v.aq ? (r0.stage === "guess" ? (r0.order.length === 2 ? (r0.gstep === 0 ? me : op) : r0.order[0]) : r0.order[r0.i]) : null;
-  const special = !!(v.gate && v.gate.v) || !!v.aq || v.phase === "over";
+  // aq / over keep free layout; gate voucher uses stepform so confirm stays pinned
+  const special = !!v.aq || v.phase === "over";
   el.className = "card panel" + (actor ? (actor === me ? " mine" : " opp") : "") + (special ? "" : " stepform");
   el.innerHTML = h;
   if (!special) layoutStep(el, !!(actor && actor !== me));
-  else { el.style.height = ""; el.classList.remove("snap"); }
+  else { el.style.height = ""; el.style.maxHeight = ""; el.classList.remove("snap"); }
   bindPanel(v, me, op);
   updateDock(v);
   const sheet = $("#sheet");
@@ -2006,20 +2007,23 @@ function fitStepSheet(immediate) {
   const el = $("#panel"), sh = $("#sheet");
   if (!el || !el.classList.contains("stepform")) {
     if (el) { el.style.height = ""; el.style.maxHeight = ""; el.classList.remove("snap"); }
+    // Drop any leftover mid-sheet clamp so full panels (quiz/over) can grow + scroll
+    if (sh) sh.style.maxHeight = "";
     return;
   }
-  const hardCap = sheetCapPx(!!(sh && sh.classList.contains("full")));
+  const full = !!(sh && sh.classList.contains("full"));
+  const hardCap = sheetCapPx(full);
   const cap = Math.min(hardCap, stepSheetHeight());
   const snap = immediate || !(sh && sh.classList.contains("open"));
   if (snap) el.classList.add("snap");
-  // Measure natural height, then hard-clamp to the mid-screen cap (scroll inside if taller)
+  // Measure natural height, then hard-clamp (body scrolls; panelfoot stays pinned)
   el.style.height = "auto";
   el.style.maxHeight = hardCap + "px";
   const need = Math.ceil(el.scrollHeight);
   const h = Math.max(160, Math.min(cap, hardCap, need));
   el.style.height = h + "px";
   el.style.maxHeight = h + "px";
-  if (sh) sh.style.maxHeight = (h + 36) + "px";
+  if (sh) sh.style.maxHeight = full ? "" : ((h + 36) + "px");
   if (snap) { void el.offsetHeight; el.classList.remove("snap"); }
   bindSheetScroll();
 }
@@ -2042,7 +2046,7 @@ function vvH() {
   return window.innerHeight;
 }
 const SHEET_MAX_FRAC = 0.40;   // mid sheet — board stays in view
-const SHEET_FULL_FRAC = 0.58;  // quiz / finale: taller, still not full-bleed
+const SHEET_FULL_FRAC = 0.72;  // voucher / quiz / finale: tall enough for confirm
 const SHEET_MIN_PX = 200;
 
 function syncViewport() {
