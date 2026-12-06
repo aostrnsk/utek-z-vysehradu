@@ -374,7 +374,7 @@ body.playing{height:100svh;height:100dvh;height:var(--vvh, 100dvh);overflow:hidd
 #app.play .top{position:relative;z-index:5}
 #app.play .board{position:relative;z-index:1}
 /* status peeks in the gap above the sheet; board stays UNDER the sheet */
-#app.play .status{position:relative;z-index:2}
+#app.play .status{position:relative;z-index:32}
 #app.play .board{flex:none;margin-left:auto;margin-right:auto;margin-bottom:6px}
 #app.play .players{flex:none;margin-bottom:0;transition:opacity var(--sheet-t,.25s) ease}
 body.sheet-open #app.play .players{opacity:0;pointer-events:none}
@@ -397,9 +397,9 @@ body.sheet-open .sheetdim{opacity:1}
 .sheet #panel.stepform{max-height:min(40dvh, calc(var(--vvh, 100dvh) - 160px));overflow:hidden}
 
 /* v32: compact status rail (visible above the open sheet), peek handle, custom scrollbar, callouts */
-.status{display:none;flex:none;margin:0 0 6px;z-index:2}
+.status{display:none;flex:none;margin:0 0 6px;z-index:32}
 .status.on{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.stchip{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:6px;row-gap:2px;align-items:center;padding:4px 8px 5px;border-radius:12px;border:1.5px solid var(--line);background:#fff;backdrop-filter:none;box-shadow:0 2px 10px rgba(40,70,100,.1)}
+.stchip{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:6px;row-gap:2px;align-items:center;padding:5px 8px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;backdrop-filter:none;box-shadow:0 4px 14px rgba(40,70,100,.12)}
 .stchip.me{border-color:var(--mine);box-shadow:0 0 0 1px var(--mine) inset,0 4px 14px rgba(0,0,0,.28)}
 .stchip.opp{border-color:var(--opp)}
 .stchip .stic{grid-row:1/3;font-size:18px;text-align:center;line-height:1}
@@ -514,3 +514,10 @@ h1,h2,h3{font-family:"Syne",sans-serif;letter-spacing:-.02em}
 .panel.stepform .panelfoot{padding-top:6px;gap:6px}
 .panel.stepform .btnslot{height:48px}
 .panel.stepform .btnslot .btn{height:46px}
+
+
+/* frost rail while deciding — keep temp readable above the sheet */
+body.sheet-open .status.on{margin:2px 2px 8px}
+body.sheet-open .stchip .stdeg{font-size:13px;font-weight:800;color:var(--ink)}
+body.sheet-open .stchip.hot .stdeg{color:#c44b3c}
+body.sheet-open .stchip .stbar{height:8px}

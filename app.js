@@ -1987,16 +1987,19 @@ function sheetCapPx(full) {
   return Math.round(Math.min(h * frac, h - 120));
 }
 function stepSheetHeight() {
-  const board = $("#board"), sheet = $("#sheet");
+  const board = $("#board"), sheet = $("#sheet"), status = $("#status");
   const pad = sheet ? (parseFloat(getComputedStyle(sheet).paddingBottom) || 0) : 8;
   const grab = sheet && sheet.querySelector(".sheetgrab");
   const grabH = grab ? grab.offsetHeight + parseFloat(getComputedStyle(grab).marginBottom || 0) : 0;
   const full = !!(sheet && sheet.classList.contains("full"));
   const cap = sheetCapPx(full);
-  const edge = board && board.getBoundingClientRect().bottom;
+  const useStatus = status && status.classList.contains("on") && status.getBoundingClientRect().height > 0;
+  const edge = useStatus
+    ? status.getBoundingClientRect().bottom
+    : (board && board.getBoundingClientRect().bottom);
   if (!edge) return Math.min(cap, Math.max(SHEET_MIN_PX, Math.round(vvH() * 0.38)));
-  // Stay under the board; never cover the whole playfield
-  const avail = Math.round(visBottomY() - edge - pad - grabH - 10);
+  // Sit under the frost rail / board — never grow into it
+  const avail = Math.round(visBottomY() - edge - pad - grabH - 8);
   return Math.max(160, Math.min(cap, avail));
 }
 function fitStepSheet(immediate) {
@@ -2092,8 +2095,9 @@ function fitPlayArea() {
   // Reserve a readable mid-height sheet (not full screen) when open / about to open
   const wantSheet = sheetOpen || wantsSheet(A.view);
   const sheetReserve = wantSheet ? sheetCapPx(full) : 0;
+  const statusReserve = (sheetOpen && !full) ? 58 : 0;
   const availClosed = h - padTop - dockH - topH - mb($("#players")) - bmar;
-  const availOpen = h - padTop - topH - sheetReserve - bmar - 10;
+  const availOpen = h - padTop - topH - statusReserve - sheetReserve - bmar - 10;
   const width = wrap.clientWidth || app.clientWidth;
   let size;
   if (wantSheet) {
@@ -2119,17 +2123,21 @@ function setSheet(open, immediate) {
   if (open && (A.sheetHold || A.boardHold || isWalking())) open = false;
   sh.classList.toggle("full", full);
   const st = $("#status");
-  // Keep status off while the sheet is open — floating chips were covering sheet text
-  if (st) st.classList.remove("on");
+  // Show frost/temp chips in the gap above the sheet while deciding
+  if (st) {
+    st.classList.toggle("on", !!open && !full);
+    void st.offsetHeight;
+  }
   if (immediate) sh.classList.add("snap");
   sh.classList.toggle("open", !!open);
   document.body.classList.toggle("sheet-open", !!open);
   if (immediate) { void sh.offsetWidth; sh.classList.remove("snap"); }
   if (open) {
-    // Re-fit board now that status is visible, then size the sheet to the remaining gap
     fitPlayArea();
     fitStepSheet(!!immediate);
     bindSheetScroll();
+  } else if (st) {
+    st.classList.remove("on");
   }
   updateGrabber();
 }
