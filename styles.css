@@ -356,8 +356,8 @@ img.px,.imgfs img.px{image-rendering:pixelated}
 .panel.stepfix > h3.sh{flex-wrap:nowrap}
 .panel.stepfix > h3.sh .rs{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel.stepfix .bodywrap{flex:1 1 auto;min-height:0;position:relative;display:flex;flex-direction:column}
-.panel.stepfix .panelbody{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
-.panel.stepfix .panelbody::-webkit-scrollbar{display:none;width:0;height:0}
+.panel.stepfix .panelbody{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(26,36,51,.28) transparent;padding:2px 4px 8px 0}
+.panel.stepform .panelbody::-webkit-scrollbar{width:5px;height:0}.panel.stepform .panelbody::-webkit-scrollbar-thumb{background:rgba(26,36,51,.28);border-radius:8px}
 .panel.stepfix .panelfoot{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:10px}
 .panel.stepfix .btnslot{height:54px;position:relative;overflow:visible}
 .panel.stepfix .btnslot .btn{width:100%;height:50px;padding:0 16px;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;white-space:nowrap}
@@ -384,13 +384,13 @@ body.sheet-open #app.play .players{opacity:0;pointer-events:none}
 .dockbtn{width:auto;flex:none;min-width:92px;height:40px;padding:0 14px;margin:0;font-size:14px;border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
 .dockbtn[hidden]{display:none}
 body.sheet-open .dock{opacity:0;pointer-events:none}
-.sheetdim{position:fixed;inset:0;background:rgba(40,70,100,.18);z-index:24;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheetdim{position:fixed;inset:0;background:rgba(40,70,100,.12);z-index:24;opacity:0;pointer-events:none;transition:opacity .25s}
 body.sheet-open .sheetdim{opacity:1}
 .sheet{position:fixed;left:50%;bottom:var(--vv-inset, 0px);width:min(470px,100%);z-index:25;padding:0 12px max(8px, var(--sab-remain, 0px));box-sizing:border-box;transform:translate(-50%,110%);transition:transform var(--sheet-t,.25s) cubic-bezier(.22,.8,.25,1);pointer-events:none}
 .sheet.open{transform:translate(-50%,0);pointer-events:auto}
 .sheet.snap,.sheet.snap.open{transition:none}
-.sheet #panel{margin:0 0 0;width:100%;background:rgba(255,255,255,.97);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:0;box-shadow:0 -12px 36px rgba(40,70,100,.12)}
-.sheet.full #panel{height:auto;max-height:calc(var(--vvh, 100dvh) - 16px);overflow:auto}
+.sheet #panel{margin:0 0 0;width:100%;background:rgba(255,255,255,.97);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:0;box-shadow:0 -12px 36px rgba(40,70,100,.12);padding:10px 12px 12px;box-sizing:border-box}
+.sheet.full #panel{height:auto;max-height:min(68dvh, calc(var(--vvh, 100dvh) - 120px));overflow:auto}
 .sheet #panel.stepfix{max-height:none}
 
 /* v32: compact status rail (visible above the open sheet), peek handle, custom scrollbar, callouts */
@@ -487,3 +487,19 @@ h1,h2,h3{font-family:"Syne",sans-serif;letter-spacing:-.02em}
 .brandmark .sky{border-radius:18px;overflow:hidden}
 .brandmark{border-radius:20px;overflow:hidden;background:#d8e4f2}
 .btn[disabled].sec,.btn.sec[disabled]{opacity:.55;border-color:rgba(26,36,51,.12)}
+
+
+/* zoom-stable chrome */
+.dock,.sheet{
+  /* Use left/right centering without translateX when possible for less zoom jitter */
+  max-width:470px;
+}
+@supports (width: 100vw) {
+  body.playing{
+    /* Prefer dynamic viewport but avoid fighting pinch-zoom reflows */
+    overscroll-behavior:none;
+  }
+}
+.panel.stepform .decks{margin-top:4px}
+.panel.stepform .deck .dcard{height:108px}
+.panel.stepform .note,.panel.stepform .muted.small{line-height:1.35}

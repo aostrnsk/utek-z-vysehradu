@@ -1974,49 +1974,92 @@ function layoutStep(el, dim) {
 }
 
 function visBottomY() {
+  if (isPinchZooming()) return window.innerHeight;
   const vv = window.visualViewport;
-  return (vv && vv.height) ? (vv.offsetTop || 0) + vv.height : window.innerHeight;
+  // During keyboard, visual bottom is offsetTop+height; ignore offset jump while pinch-zooming
+  if (vv && vv.height && Math.abs((vv.scale || 1) - 1) < 0.02)
+    return Math.min(window.innerHeight, (vv.offsetTop || 0) + vv.height);
+  return window.innerHeight;
+}
+function sheetCapPx(full) {
+  const h = vvH();
+  const frac = full ? SHEET_FULL_FRAC : SHEET_MAX_FRAC;
+  return Math.round(Math.min(h * frac, h - 120));
 }
 function stepSheetHeight() {
   const board = $("#board"), sheet = $("#sheet"), status = $("#status");
   const pad = sheet ? (parseFloat(getComputedStyle(sheet).paddingBottom) || 0) : 8;
   const grab = sheet && sheet.querySelector(".sheetgrab");
   const grabH = grab ? grab.offsetHeight + parseFloat(getComputedStyle(grab).marginBottom || 0) : 0;
+  const full = !!(sheet && sheet.classList.contains("full"));
+  const cap = sheetCapPx(full);
   const useStatus = status && status.classList.contains("on") && status.getBoundingClientRect().height > 0;
   const edge = useStatus ? status.getBoundingClientRect().bottom : (board && board.getBoundingClientRect().bottom);
-  if (!edge) return Math.max(160, Math.round(vvH() * 0.36));
-  const avail = Math.round(visBottomY() - edge - pad - grabH - 6);
-  return Math.max(100, avail);
+  if (!edge) return Math.max(SHEET_MIN_PX, Math.min(cap, Math.round(vvH() * 0.45)));
+  // Leave a little air under the board/status so the sheet never feels glued full-screen
+  const avail = Math.round(visBottomY() - edge - pad - grabH - 10);
+  return Math.max(SHEET_MIN_PX, Math.min(cap, Math.max(avail, Math.round(vvH() * 0.42))));
 }
 function fitStepSheet(immediate) {
   const el = $("#panel"), sh = $("#sheet");
-  if (!el || !el.classList.contains("stepfix")) {
+  if (!el || !el.classList.contains("stepform")) {
     if (el) { el.style.height = ""; el.style.maxHeight = ""; el.classList.remove("snap"); }
     return;
   }
-  const h = stepSheetHeight();
+  const cap = stepSheetHeight();
   const snap = immediate || !(sh && sh.classList.contains("open"));
   if (snap) el.classList.add("snap");
+  // Measure natural height under the cap so short steps do not leave a huge empty gap
+  el.style.height = "auto";
+  el.style.maxHeight = cap + "px";
+  const need = Math.ceil(el.scrollHeight);
+  const h = Math.min(cap, Math.max(need, Math.min(220, cap)));
   el.style.height = h + "px";
   el.style.maxHeight = h + "px";
   if (snap) { void el.offsetHeight; el.classList.remove("snap"); }
   bindSheetScroll();
 }
-function vvH() { const vv = window.visualViewport; return (vv && vv.height) ? vv.height : window.innerHeight; }
+
+function vvScale() {
+  const vv = window.visualViewport;
+  return (vv && vv.scale) ? vv.scale : 1;
+}
+function isPinchZooming() {
+  const s = vvScale();
+  return s < 0.98 || s > 1.02;
+}
+function vvH() {
+  // Prefer layout viewport for stable sizing; visualViewport only when not pinch-zooming
+  // (mobile keyboard shrinks height with scale≈1).
+  if (!isPinchZooming()) {
+    const vv = window.visualViewport;
+    if (vv && vv.height && vv.height < window.innerHeight - 40) return vv.height;
+  }
+  return window.innerHeight;
+}
+const SHEET_MAX_FRAC = 0.52;   // never cover the whole screen
+const SHEET_FULL_FRAC = 0.68;  // quiz / finale: taller, still not full-bleed
+const SHEET_MIN_PX = 280;
+
 function syncViewport() {
+  // Pinch-zoom: do not reflow fixed chrome / board — that is what makes the UI "fly around"
+  if (isPinchZooming()) return;
   const vv = window.visualViewport;
   const h = vvH();
-  const inset = Math.max(0, window.innerHeight - h - ((vv && vv.offsetTop) || 0));
+  let inset = 0;
+  if (vv && Math.abs((vv.scale || 1) - 1) < 0.02) {
+    inset = Math.max(0, window.innerHeight - ((vv.offsetTop || 0) + vv.height));
+    // Ignore tiny jitter
+    if (inset < 24) inset = 0;
+  }
   const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0;
   document.documentElement.style.setProperty("--vvh", h + "px");
   document.documentElement.style.setProperty("--vv-inset", inset + "px");
   document.documentElement.style.setProperty("--sab-remain", Math.max(0, sab - inset) + "px");
   const dock = $("#dock"), sheet = $("#sheet");
   const pad = Math.max(8, sab - inset);
-  if (dock) dock.style.paddingBottom = pad + "px";
-  if (sheet) sheet.style.paddingBottom = pad + "px";
-  if (dock) dock.style.bottom = inset + "px";
-  if (sheet) sheet.style.bottom = inset + "px";
+  if (dock) { dock.style.paddingBottom = pad + "px"; dock.style.bottom = inset + "px"; }
+  if (sheet) { sheet.style.paddingBottom = pad + "px"; sheet.style.bottom = inset + "px"; }
   const app = root();
   if (app && app.classList.contains("play")) app.style.height = h + "px";
   fitPlayArea();
@@ -2024,10 +2067,11 @@ function syncViewport() {
 }
 function fitPlayArea() {
   if (!document.body.classList.contains("playing")) return;
+  if (isPinchZooming()) return; // freeze board geometry while pinch-zooming
   const app = root(), board = $("#board"), dock = $("#dock"), wrap = $("#playwrap");
   if (!app || !board || !wrap) return;
   const h = vvH();
-  const dockH = dock ? dock.getBoundingClientRect().height : 72;
+  const dockH = dock ? Math.round(dock.getBoundingClientRect().height) || 72 : 72;
   app.style.paddingBottom = dockH + "px";
   app.style.height = h + "px";
   const mb = el => {
@@ -2041,13 +2085,22 @@ function fitPlayArea() {
   const padTop = parseFloat(cs.paddingTop) || 0;
   const topH = mb(wrap.querySelector(".top")) + mb($("#netbar")) + mb($("#hostwarn"));
   const bmar = (() => { const s = getComputedStyle(board); return parseFloat(s.marginTop) + parseFloat(s.marginBottom); })();
-  // Collapsed: board + full player panels + dock must fit (v23 proportions).
-  // Open: leave room under the board for the compact status rail and a usable sheet
-  // (header + ~100px body + Dál). On tall phones this does not shrink the board.
+  const sheetOpen = document.body.classList.contains("sheet-open");
+  const sh = $("#sheet");
+  const full = !!(sh && sh.classList.contains("full"));
+  // Reserve a readable mid-height sheet (not full screen) when open / about to open
+  const wantSheet = sheetOpen || wantsSheet(A.view);
+  const sheetReserve = wantSheet ? sheetCapPx(full) : 0;
+  const statusReserve = (sheetOpen && !full) ? 52 : 0;
   const availClosed = h - padTop - dockH - topH - mb($("#players")) - bmar;
-  const availOpen = h - padTop - topH - 52 - 260 - bmar;
+  const availOpen = h - padTop - topH - statusReserve - sheetReserve - bmar - 8;
   const width = wrap.clientWidth || app.clientWidth;
-  const size = Math.max(180, Math.min(width, Math.floor(availClosed), Math.floor(availOpen)));
+  let size;
+  if (wantSheet) {
+    size = Math.max(160, Math.min(width, Math.floor(availOpen)));
+  } else {
+    size = Math.max(180, Math.min(width, Math.floor(availClosed)));
+  }
   board.style.width = size + "px";
   board.style.height = size + "px";
   board.style.maxHeight = size + "px";
@@ -2200,11 +2253,15 @@ function bindSheetScroll() {
 
 function startFitPlay() {
   if (!A._fitFn) {
-    A._fitFn = () => syncViewport();
-    window.addEventListener("resize", A._fitFn);
+    A._fitFn = () => {
+      clearTimeout(A._fitT);
+      // Debounce zoom/keyboard churn so layout does not thrash
+      A._fitT = setTimeout(() => syncViewport(), isPinchZooming() ? 0 : 50);
+    };
+    window.addEventListener("resize", A._fitFn, { passive: true });
     if (window.visualViewport) {
-      visualViewport.addEventListener("resize", A._fitFn);
-      visualViewport.addEventListener("scroll", A._fitFn);
+      visualViewport.addEventListener("resize", A._fitFn, { passive: true });
+      visualViewport.addEventListener("scroll", A._fitFn, { passive: true });
     }
   }
   syncViewport();
