@@ -1898,7 +1898,7 @@ function renderPanel(v) {
   else if (v.phase === "over") h = overHTML(v, me, op);
   const r0 = v.phase === "resolve" ? v.res : null, actor = r0 && !(v.gate && v.gate.v) && !v.aq ? (r0.stage === "guess" ? (r0.order.length === 2 ? (r0.gstep === 0 ? me : op) : r0.order[0]) : r0.order[r0.i]) : null;
   const special = !!(v.gate && v.gate.v) || !!v.aq || v.phase === "over";
-  el.className = "card panel" + (actor ? (actor === me ? " mine" : " opp") : "") + (special ? "" : " stepfix");
+  el.className = "card panel" + (actor ? (actor === me ? " mine" : " opp") : "") + (special ? "" : " stepform");
   el.innerHTML = h;
   if (!special) layoutStep(el, !!(actor && actor !== me));
   else { el.style.height = ""; el.classList.remove("snap"); }
@@ -1987,18 +1987,17 @@ function sheetCapPx(full) {
   return Math.round(Math.min(h * frac, h - 120));
 }
 function stepSheetHeight() {
-  const board = $("#board"), sheet = $("#sheet"), status = $("#status");
+  const board = $("#board"), sheet = $("#sheet");
   const pad = sheet ? (parseFloat(getComputedStyle(sheet).paddingBottom) || 0) : 8;
   const grab = sheet && sheet.querySelector(".sheetgrab");
   const grabH = grab ? grab.offsetHeight + parseFloat(getComputedStyle(grab).marginBottom || 0) : 0;
   const full = !!(sheet && sheet.classList.contains("full"));
   const cap = sheetCapPx(full);
-  const useStatus = status && status.classList.contains("on") && status.getBoundingClientRect().height > 0;
-  const edge = useStatus ? status.getBoundingClientRect().bottom : (board && board.getBoundingClientRect().bottom);
-  if (!edge) return Math.max(SHEET_MIN_PX, Math.min(cap, Math.round(vvH() * 0.45)));
-  // Leave a little air under the board/status so the sheet never feels glued full-screen
+  const edge = board && board.getBoundingClientRect().bottom;
+  if (!edge) return Math.min(cap, Math.max(SHEET_MIN_PX, Math.round(vvH() * 0.38)));
+  // Stay under the board; never cover the whole playfield
   const avail = Math.round(visBottomY() - edge - pad - grabH - 10);
-  return Math.max(SHEET_MIN_PX, Math.min(cap, Math.max(avail, Math.round(vvH() * 0.42))));
+  return Math.max(160, Math.min(cap, avail));
 }
 function fitStepSheet(immediate) {
   const el = $("#panel"), sh = $("#sheet");
@@ -2006,16 +2005,18 @@ function fitStepSheet(immediate) {
     if (el) { el.style.height = ""; el.style.maxHeight = ""; el.classList.remove("snap"); }
     return;
   }
-  const cap = stepSheetHeight();
+  const hardCap = sheetCapPx(!!(sh && sh.classList.contains("full")));
+  const cap = Math.min(hardCap, stepSheetHeight());
   const snap = immediate || !(sh && sh.classList.contains("open"));
   if (snap) el.classList.add("snap");
-  // Measure natural height under the cap so short steps do not leave a huge empty gap
+  // Measure natural height, then hard-clamp to the mid-screen cap (scroll inside if taller)
   el.style.height = "auto";
-  el.style.maxHeight = cap + "px";
+  el.style.maxHeight = hardCap + "px";
   const need = Math.ceil(el.scrollHeight);
-  const h = Math.min(cap, Math.max(need, Math.min(220, cap)));
+  const h = Math.max(160, Math.min(cap, hardCap, need));
   el.style.height = h + "px";
   el.style.maxHeight = h + "px";
+  if (sh) sh.style.maxHeight = (h + 36) + "px";
   if (snap) { void el.offsetHeight; el.classList.remove("snap"); }
   bindSheetScroll();
 }
@@ -2037,9 +2038,9 @@ function vvH() {
   }
   return window.innerHeight;
 }
-const SHEET_MAX_FRAC = 0.52;   // never cover the whole screen
-const SHEET_FULL_FRAC = 0.68;  // quiz / finale: taller, still not full-bleed
-const SHEET_MIN_PX = 280;
+const SHEET_MAX_FRAC = 0.40;   // mid sheet — board stays in view
+const SHEET_FULL_FRAC = 0.58;  // quiz / finale: taller, still not full-bleed
+const SHEET_MIN_PX = 200;
 
 function syncViewport() {
   // Pinch-zoom: do not reflow fixed chrome / board — that is what makes the UI "fly around"
@@ -2091,9 +2092,8 @@ function fitPlayArea() {
   // Reserve a readable mid-height sheet (not full screen) when open / about to open
   const wantSheet = sheetOpen || wantsSheet(A.view);
   const sheetReserve = wantSheet ? sheetCapPx(full) : 0;
-  const statusReserve = (sheetOpen && !full) ? 52 : 0;
   const availClosed = h - padTop - dockH - topH - mb($("#players")) - bmar;
-  const availOpen = h - padTop - topH - statusReserve - sheetReserve - bmar - 8;
+  const availOpen = h - padTop - topH - sheetReserve - bmar - 10;
   const width = wrap.clientWidth || app.clientWidth;
   let size;
   if (wantSheet) {
@@ -2119,14 +2119,19 @@ function setSheet(open, immediate) {
   if (open && (A.sheetHold || A.boardHold || isWalking())) open = false;
   sh.classList.toggle("full", full);
   const st = $("#status");
-  if (st) st.classList.toggle("on", !!open && !full);
-  if (open) fitStepSheet(!!immediate);
+  // Keep status off while the sheet is open — floating chips were covering sheet text
+  if (st) st.classList.remove("on");
   if (immediate) sh.classList.add("snap");
   sh.classList.toggle("open", !!open);
   document.body.classList.toggle("sheet-open", !!open);
   if (immediate) { void sh.offsetWidth; sh.classList.remove("snap"); }
+  if (open) {
+    // Re-fit board now that status is visible, then size the sheet to the remaining gap
+    fitPlayArea();
+    fitStepSheet(!!immediate);
+    bindSheetScroll();
+  }
   updateGrabber();
-  if (open) bindSheetScroll();
 }
 function syncSheet(immediate) {
   if (!document.body.classList.contains("playing")) return;
@@ -2313,9 +2318,9 @@ function pickHTML(v, me, op) {
   }
   const anim = nd && !ui.listShown; ui.listShown = true;
   if (nd) {
-    h += `<div class="lbl">1) ${L("Kam pošleš", "Kam pošleš")} ${PACC[op]}?</div><div class="plist">` + v.drawn.map((sq, k) => placeCard(sq, pathInfo(v.p[op].pos, sq), `data-do="send" data-v="${sq}" style="${anim ? `animation-delay:${k * 0.2}s` : "animation:none"}"`, (ui.send === sq ? "sel " : "") + (anim ? "drawn" : ""))).join("") + `</div>`;
+    h += `<div class="lbl tight">1) ${L("Kam pošleš", "Kam pošleš")} ${PACC[op]}?</div><div class="plist">` + v.drawn.map((sq, k) => placeCard(sq, pathInfo(v.p[op].pos, sq), `data-do="send" data-v="${sq}" style="${anim ? `animation-delay:${k * 0.2}s` : "animation:none"}"`, (ui.send === sq ? "sel " : "") + (anim ? "drawn" : ""))).join("") + `</div>`;
   }
-  if (!p.skip) h += `<div class="lbl">${nd ? "2) " : ""}${L("Kam tě pošle? Tvůj tip:", "Kam ťa pošle? Tvoj tip:")}</div><div class="mrow">` + MOODS.map(m => moodChip(m, ui.guess === m, `data-do="guess" data-v="${m}"`)).join("") + `</div>`;
+  if (!p.skip) h += `<div class="lbl tight">${nd ? "2) " : ""}${L("Kam tě pošle? Tvůj tip:", "Kam ťa pošle? Tvoj tip:")}</div><div class="mrow">` + MOODS.map(m => moodChip(m, ui.guess === m, `data-do="guess" data-v="${m}"`)).join("") + `</div>`;
   const okSend = !nd || ui.send !== undefined, okGuess = p.skip || !!ui.guess;
   h += dalBtn(okSend && okGuess, "submit") + `<div class="cfl ${v.submitted[op] ? "ok" : "wait"}">${v.submitted[op] ? "" : '<span class="spin"></span>'}${st}</div>`;
   return h;
